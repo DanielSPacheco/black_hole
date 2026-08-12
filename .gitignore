@@ -1,0 +1,6 @@
+build/
+.superpowers/
+graphify-out/
+*.o
+*.obj
+.DS_Store
