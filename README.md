@@ -1,30 +1,30 @@
-# Simulação Interativa de Buraco Negro
+# Interactive Black Hole Simulation
 
-Aplicação desktop em C++17 e OpenGL para explorar três visualizações
-educativas de um buraco negro. A física é deliberadamente aproximada: a
-aplicação privilegia legibilidade e interação, não uma solução numérica exata
-da relatividade geral.
+Desktop application in C++17 and OpenGL for exploring three educational
+visualizations of a black hole. The physics is deliberately approximate: the
+application prioritizes readability and interaction over an exact numerical
+solution to general relativity.
 
-## Requisitos
+## Requirements
 
-- macOS com Homebrew, CMake, GLFW, GLEW e GLM;
-- compilador C++17;
-- GPU/driver com OpenGL 4.1 core profile;
-- CMake 3.16 ou mais recente.
+- macOS with Homebrew, CMake, GLFW, GLEW, and GLM;
+- C++17 compiler;
+- GPU/driver with OpenGL 4.1 core profile;
+- CMake 3.16 or newer.
 
-Para instalar as ferramentas no macOS com Homebrew:
+To install the tools on macOS with Homebrew:
 
 ```sh
 brew install cmake glfw glew glm
 ```
 
-> A aplicação usa OpenGL 4.1, compatível com o limite tradicional do driver
-> nativo do macOS. Em versões recentes do macOS ou em hardware sem suporte,
-> será necessário usar um driver compatível ou outra plataforma.
+> The application uses OpenGL 4.1, which is compatible with the traditional
+> limit of the native macOS driver. On recent macOS versions or hardware
+> without support, a compatible driver or another platform will be required.
 
-## Compilar e testar
+## Build and test
 
-No diretório raiz do projeto:
+From the project root directory:
 
 ```sh
 cmake -S . -B build
@@ -32,162 +32,165 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-O build padrão gera `black_hole_app` e `black_hole_core_tests`. Os testes CTest
-incluem o núcleo independente de janela e a verificação estática da Task 7.
+The default build generates `black_hole_app` and `black_hole_core_tests`. The
+CTest tests include the window-independent core and the static verification of
+Task 7.
 
-Para abrir a aplicação após um build bem-sucedido:
+To launch the application after a successful build:
 
 ```sh
 ./build/black_hole_app
 ```
 
-## Controles
+## Controls
 
-| Entrada | Ação |
+| Input | Action |
 | --- | --- |
-| `1` | modo espaço-tempo |
-| `2` | modo disco de acreção |
-| `3` | modo lente gravitacional |
-| `R` | restaura o estado inicial determinístico |
-| `Space` | pausa/retoma a simulação |
-| `G` | ativa/desativa a gravidade visual das partículas |
-| `W` / `S` | aproxima / afasta a câmera |
-| botão esquerdo + arrastar | orbita a câmera em torno do centro |
-| scroll | zoom fino |
-| `Esc` | fecha a janela |
+| `1` | spacetime mode |
+| `2` | accretion disk mode |
+| `3` | gravitational lensing mode |
+| `R` | restores the deterministic initial state |
+| `Space` | pauses/resumes the simulation |
+| `G` | enables/disables the visual gravity of particles |
+| `W` / `S` | moves the camera closer / farther away |
+| left button + drag | orbits the camera around the center |
+| scroll | fine zoom |
+| `Esc` | closes the window |
 
-## Modos
+## Modes
 
-- **Espaço-tempo:** mostra uma grade deformada ao redor do horizonte.
-- **Disco de acreção:** mostra partículas determinísticas em órbitas
-  aproximadas e o horizonte escuro.
-- **Lente gravitacional:** faz ray marching por pixel, curvando a luz do disco
-  de acreção ao redor do horizonte e formando o anel de fóton.
+- **Spacetime:** displays a deformed grid around the horizon.
+- **Accretion disk:** displays deterministic particles in approximate orbits
+  and the dark horizon.
+- **Gravitational lensing:** performs per-pixel ray marching, bending the light
+  from the accretion disk around the horizon and forming the photon ring.
 
-Os três modos usam o mesmo `SimulationState`; alternar o modo não reinicia a
-massa, partículas, grade, relógio ou estado de pausa.
+All three modes use the same `SimulationState`; switching modes does not reset
+the mass, particles, grid, clock, or paused state.
 
-## Física e matemática
+## Physics and mathematics
 
-Todas as fórmulas abaixo são as efetivamente usadas no código (`src/simulation/`
-e `shaders/`), não uma descrição genérica de relatividade geral.
+All formulas below are the ones actually used in the code (`src/simulation/`
+and `shaders/`), not a generic description of general relativity.
 
-**Raio de Schwarzschild** (`BlackHole::schwarzschildRadius`) define o horizonte
-de eventos a partir da massa `M`:
+**Schwarzschild radius** (`BlackHole::schwarzschildRadius`) defines the event
+horizon from the mass `M`:
 
 ```
 r_s = 2GM / c²
 ```
 
-Todas as outras distâncias do app (extensão da grade, órbitas do disco, passo
-do ray marching) são expressas como múltiplos de `r_s`.
+All other distances in the app (grid extent, disk orbits, ray-marching step)
+are expressed as multiples of `r_s`.
 
-**Grade espaço-temporal** (`SpaceTimeGrid::rebuild`) não resolve a métrica de
-Schwarzschild; usa um poço aproximado, estável para qualquer distância `d` ao
-centro:
+**Spacetime grid** (`SpaceTimeGrid::rebuild`) does not solve the Schwarzschild
+metric; it uses an approximate well that remains stable for any distance `d`
+from the center:
 
 ```
 y(d) = -r_s · 1.25 / (1 + (d / r_s)²)
 ```
 
-Isso produz a curvatura visual do "funil" sem singularidade numérica perto do
-horizonte — a curva real de um diagrama de imersão de Schwarzschild cresce com
-`√r`, mas essa forma exigiria recorte perto do horizonte para não divergir.
+This produces the visual curvature of the “funnel” without numerical
+singularity near the horizon—the actual curve of a Schwarzschild embedding
+diagram grows with `√r`, but that form would require clipping near the horizon
+to avoid diverging.
 
-**Disco de acreção** (`ParticleSystem`) distribui partículas entre `1.25 r_s` e
-`10 r_s` do centro, com velocidade orbital newtoniana (não relativística),
-limitada a uma fração da velocidade da luz para evitar valores irreais perto
-do horizonte:
+**Accretion disk** (`ParticleSystem`) distributes particles between `1.25 r_s`
+and `10 r_s` from the center, with Newtonian (non-relativistic) orbital speed,
+limited to a fraction of the speed of light to avoid unrealistic values near
+the horizon:
 
 ```
 v(r) = min(√(GM / r), 0.25 c)
 ```
 
-A temperatura visual de cada partícula é `2500 + 9500 / m` (K), onde `m` é o
-multiplicador do raio orbital (`r = m · r_s`) — quanto mais perto do horizonte,
-mais quente e branca; quanto mais longe, mais fria e vermelha. É uma
-aproximação simplificada (`∝ 1/r`) do perfil real de temperatura de um disco
-de acreção (Shakura–Sunyaev, `∝ r^-3/4`), escolhida por clareza visual, não
-por precisão astrofísica.
+The visual temperature of each particle is `2500 + 9500 / m` (K), where `m` is
+the orbital-radius multiplier (`r = m · r_s`)—the closer to the horizon, the
+hotter and whiter; the farther away, the cooler and redder. This is a
+simplified approximation (`∝ 1/r`) of the actual temperature profile of an
+accretion disk (Shakura–Sunyaev, `∝ r^-3/4`), chosen for visual clarity rather
+than astrophysical accuracy.
 
-**Lente gravitacional** (`shaders/lensing.frag`) faz o ray marching de cada
-pixel curvando a direção do raio a cada passo:
+**Gravitational lensing** (`shaders/lensing.frag`) performs ray marching for
+each pixel, curving the ray direction at every step:
 
 ```
 a = -1.5 · h² · p / |p|⁵
 ```
 
-onde `p` é a posição do raio (em unidades de `r_s`, ou seja, `r_s = 1`) e `h =
-p × v` é o momento angular específico do fóton, conservado ao longo do
-trajeto. Essa é a forma vetorial da equação de órbita de fótons na métrica de
-Schwarzschild (`d²u/dφ² + u = 1.5 r_s u²`, com `u = 1/r`), integrada
-passo a passo em vez de resolvida analiticamente. Ela é exata o suficiente
-para reproduzir a esfera de fótons em `r = 1.5 r_s` e o "anel" duplicado do
-disco visto na captura de tela abaixo — sem precisar de compute shaders ou
-integração geodésica completa em 4D.
+where `p` is the ray position (in units of `r_s`, meaning `r_s = 1`) and `h =
+p × v` is the photon's specific angular momentum, conserved along the path.
+This is the vector form of the photon-orbit equation in the Schwarzschild
+metric (`d²u/dφ² + u = 1.5 r_s u²`, with `u = 1/r`), integrated step by step
+instead of solved analytically. It is accurate enough to reproduce the photon
+sphere at `r = 1.5 r_s` and the duplicated “ring” of the disk shown in the
+screenshot below—without requiring compute shaders or full 4D geodesic
+integration.
 
-## Limitações físicas
+## Physical limitations
 
-- A métrica de Kerr não é resolvida; o spin é apenas um parâmetro educativo.
-- Órbitas, deformação da grade e lente gravitacional usam funções estáveis e
-  limitadas para visualização, não integração relativística exata.
-- O horizonte, a sombra e o brilho do disco são escolhas visuais, não medidas
-  astrofísicas calibradas.
-- O tempo fixo melhora a consistência entre taxas de quadros, mas não torna a
-  simulação uma ferramenta científica.
-- A renderização usa aproximações compatíveis com OpenGL 4.1; compute shaders
-  não são obrigatórios na primeira versão.
+- The Kerr metric is not solved; spin is only an educational parameter.
+- Orbits, grid deformation, and gravitational lensing use stable, bounded
+  functions for visualization, not exact relativistic integration.
+- The horizon, shadow, and disk brightness are visual choices, not calibrated
+  astrophysical measurements.
+- Fixed time improves consistency across frame rates, but does not make the
+  simulation a scientific tool.
+- Rendering uses approximations compatible with OpenGL 4.1; compute shaders
+  are not required in the first version.
 
-## Estrutura
+## Structure
 
 ```text
-src/core/        relógio fixo e configuração
-src/input/       callbacks de teclado, mouse e scroll
-src/simulation/  estado físico independente de GLFW/OpenGL
-src/render/      câmera, programas GLSL e renderizador OpenGL
-src/ui/          overlay de diagnóstico
-shaders/         shaders GLSL 4.10
-tests/           testes do núcleo e verificações estáticas
-docs/            arquitetura e documentação de apoio
-legacy/          protótipo monolítico original, fora do build
+src/core/        fixed clock and configuration
+src/input/       keyboard, mouse, and scroll callbacks
+src/simulation/  physics state independent of GLFW/OpenGL
+src/render/      camera, GLSL programs, and OpenGL renderer
+src/ui/          diagnostic overlay
+shaders/         GLSL 4.10 shaders
+tests/           core tests and static checks
+docs/            architecture and supporting documentation
+legacy/          original monolithic prototype, outside the build
 ```
 
-Veja [a arquitetura](docs/architecture.md) para o fluxo entre esses módulos.
+See [the architecture](docs/architecture.md) for the flow between these
+modules.
 
-## Mídia
+## Media
 
-### Espaço-tempo (`1`)
+### Spacetime (`1`)
 
-![Grade espaço-temporal deformada ao redor do horizonte](docs/media/space-time-grid.png)
+![Deformed spacetime grid around the horizon](docs/media/space-time-grid.png)
 
-A grade mostra a curvatura visual descrita em
-[Física e matemática](#física-e-matemática): cada linha se aproxima do
-horizonte seguindo `y(d) = -r_s · 1.25 / (1 + (d / r_s)²)`. O ponto preto no
-centro é o horizonte de eventos.
+The grid shows the visual curvature described in
+[Physics and mathematics](#physics-and-mathematics): each line approaches the
+horizon following `y(d) = -r_s · 1.25 / (1 + (d / r_s)²)`. The black point in
+the center is the event horizon.
 
-### Disco de acreção (`2`)
+### Accretion disk (`2`)
 
-![Partículas em órbita ao redor do horizonte, coloridas por temperatura](docs/media/accretion-disk.png)
+![Particles orbiting the horizon, colored by temperature](docs/media/accretion-disk.png)
 
-Cada ponto é uma partícula do `ParticleSystem` orbitando entre `1.25 r_s` e
-`10 r_s` com velocidade newtoniana. A cor vem da temperatura aproximada
-`2500 + 9500 / m`: partículas próximas do horizonte (à esquerda e à direita do
-centro, nesta captura) tendem ao branco/amarelo; as mais distantes, ao
-vermelho.
+Each point is a `ParticleSystem` particle orbiting between `1.25 r_s` and
+`10 r_s` at Newtonian speed. The color comes from the approximate temperature
+`2500 + 9500 / m`: particles near the horizon (to the left and right of the
+center in this screenshot) tend toward white/yellow; those farther away tend
+to red.
 
-### Lente gravitacional (`3`)
+### Gravitational lensing (`3`)
 
-![Disco de acreção dobrado pela lente gravitacional, com anel de fóton visível ao redor do horizonte](docs/media/gravitational-lensing.png)
+![Accretion disk bent by gravitational lensing, with a visible photon ring around the horizon](docs/media/gravitational-lensing.png)
 
-Resultado do ray marching em `shaders/lensing.frag`: a luz do disco é curvada
-pela gravidade e cruza o plano do disco mais de uma vez antes de escapar,
-formando o anel de fóton que envolve a sombra preta do horizonte — o mesmo
-efeito visual de renderizadores de buraco negro por geodésica (ex.
-[kavan010/black_hole](https://github.com/kavan010/black_hole)), aqui obtido
-sem compute shaders para manter compatibilidade com OpenGL 4.1 no macOS.
+Result of the ray marching in `shaders/lensing.frag`: the disk's light is bent
+by gravity and crosses the disk plane more than once before escaping, forming
+the photon ring around the black horizon shadow—the same visual effect as
+geodesic black-hole renderers (e.g.
+[kavan010/black_hole](https://github.com/kavan010/black_hole)), obtained here
+without compute shaders to maintain OpenGL 4.1 compatibility on macOS.
 
-## Protótipo original
+## Original prototype
 
-O arquivo monolítico inicial foi preservado de forma recuperável em
-`legacy/black_hole_prototype.cpp`. Ele é uma referência histórica e não é
-compilado pelo CMake; a implementação mantida está em `src/`.
+The initial monolithic file has been preserved in recoverable form at
+`legacy/black_hole_prototype.cpp`. It is a historical reference and is not
+compiled by CMake; the maintained implementation is in `src/`.
